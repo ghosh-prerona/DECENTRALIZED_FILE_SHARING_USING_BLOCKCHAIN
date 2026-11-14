@@ -1,0 +1,17 @@
+# Run before (or as a pre-upgrade hook for) each release:  kubectl apply -f k8s/migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata: { name: decentra-cloud-migrate, namespace: decentra-cloud }
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+      - name: migrate
+        image: ghcr.io/REPLACE_ME/decentra-cloud:latest
+        command: ["npm", "run", "migrate"]
+        envFrom: [{ secretRef: { name: decentra-cloud-runtime } }]
+        env: [{ name: NODE_ENV, value: production }]

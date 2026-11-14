@@ -1,0 +1,1 @@
+import Link from 'next/link'; import {AuthForm} from '../../components/AuthForm'; export default function Register(){return <main className="auth"><section><h1>Create account</h1><AuthForm mode="register"/><p>Already registered? <Link href="/login">Sign in</Link></p></section></main>}

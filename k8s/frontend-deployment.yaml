@@ -1,0 +1,28 @@
+# Build the image with:  docker build --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t ghcr.io/REPLACE_ME/decentra-cloud-frontend:TAG frontend
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: decentra-cloud-frontend, namespace: decentra-cloud, labels: { app: decentra-cloud-frontend } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: decentra-cloud-frontend } }
+  template:
+    metadata: { labels: { app: decentra-cloud-frontend } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+      - name: frontend
+        image: ghcr.io/REPLACE_ME/decentra-cloud-frontend:latest
+        ports: [{ containerPort: 3000 }]
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { cpu: 500m, memory: 384Mi }
+        securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+        readinessProbe: { httpGet: { path: /login, port: 3000 }, initialDelaySeconds: 5 }
+        livenessProbe: { httpGet: { path: /login, port: 3000 }, initialDelaySeconds: 15 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: decentra-cloud-frontend, namespace: decentra-cloud }
+spec:
+  selector: { app: decentra-cloud-frontend }
+  ports: [{ port: 80, targetPort: 3000 }]

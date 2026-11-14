@@ -1,0 +1,1 @@
+import Link from 'next/link'; import {AuthForm} from '../../components/AuthForm'; export default function Login(){return <main className="auth"><section><h1>DecentraCloud</h1><p>Secure encrypted decentralized file sharing.</p><AuthForm mode="login"/><p>New here? <Link href="/register">Create an account</Link></p></section></main>}

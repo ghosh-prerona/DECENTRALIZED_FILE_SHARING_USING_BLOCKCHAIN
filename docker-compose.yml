@@ -1,0 +1,84 @@
+# Backend stack: PostgreSQL, Redis, API, blockchain worker, nginx (TLS).
+# Usage:  cp .env.example .env  (or: npm run setup)  then  docker compose up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-decentra_cloud}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes: [postgres_data:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes: [redis_data:/data]
+
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["security"]   # docker compose --profile security up ; also set MALWARE_SCAN_ENABLED=true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --version || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+
+  migrate:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    command: npm run migrate
+    env_file: .env
+    environment: { DB_HOST: postgres }
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    restart: unless-stopped
+    env_file: .env
+    environment: { DB_HOST: postgres, REDIS_URL: "redis://redis:6379", UPLOAD_DIR: /app/uploads }
+    volumes: [uploads_data:/app/uploads]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    expose: ["5000"]
+
+  blockchain-worker:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    restart: unless-stopped
+    command: node src/workers/blockchainWorker.js
+    env_file: .env
+    environment: { DB_HOST: postgres, REDIS_URL: "redis://redis:6379" }
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck: { disable: true }
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  postgres_data: {}
+  redis_data: {}
+  uploads_data: {}

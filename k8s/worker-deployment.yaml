@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: decentra-cloud-blockchain-worker, namespace: decentra-cloud, labels: { app: decentra-cloud-worker } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: decentra-cloud-worker } }
+  template:
+    metadata: { labels: { app: decentra-cloud-worker } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+      - name: worker
+        image: ghcr.io/REPLACE_ME/decentra-cloud:latest
+        command: ["npm", "run", "worker:blockchain"]
+        envFrom: [{ secretRef: { name: decentra-cloud-runtime } }]
+        env: [{ name: NODE_ENV, value: production }]
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { cpu: 500m, memory: 384Mi }
+        securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }

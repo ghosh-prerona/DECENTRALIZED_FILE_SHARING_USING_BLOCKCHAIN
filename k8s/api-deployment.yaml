@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: decentra-cloud-api, namespace: decentra-cloud, labels: { app: decentra-cloud-api } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: decentra-cloud-api } }
+  template:
+    metadata: { labels: { app: decentra-cloud-api } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+      - name: api
+        image: ghcr.io/REPLACE_ME/decentra-cloud:latest   # pin to an immutable tag/digest in real deployments
+        ports: [{ containerPort: 5000 }]
+        envFrom: [{ secretRef: { name: decentra-cloud-runtime } }]
+        env: [{ name: NODE_ENV, value: production }]
+        resources:
+          requests: { cpu: 100m, memory: 256Mi }
+          limits: { cpu: "1", memory: 768Mi }
+        securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+        readinessProbe: { httpGet: { path: /ready, port: 5000 }, initialDelaySeconds: 10, periodSeconds: 10 }
+        livenessProbe: { httpGet: { path: /health, port: 5000 }, initialDelaySeconds: 20, periodSeconds: 20 }

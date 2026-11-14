@@ -1,0 +1,22 @@
+# Replace example.com hosts. Do NOT route /metrics publicly; scrape the Service in-cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: decentra-cloud
+  namespace: decentra-cloud
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 50m
+spec:
+  tls:
+  - hosts: [api.example.com, app.example.com]
+    secretName: decentra-cloud-tls
+  rules:
+  - host: api.example.com
+    http:
+      paths:
+      - { path: /, pathType: Prefix, backend: { service: { name: decentra-cloud-api, port: { number: 80 } } } }
+  - host: app.example.com
+    http:
+      paths:
+      - { path: /, pathType: Prefix, backend: { service: { name: decentra-cloud-frontend, port: { number: 80 } } } }

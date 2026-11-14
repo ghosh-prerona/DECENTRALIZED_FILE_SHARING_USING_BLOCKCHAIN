@@ -1,0 +1,1 @@
+'use client'; import {useEffect} from 'react'; import {useRouter} from 'next/navigation'; import {token} from '../../lib/auth'; import {Nav} from '../../components/Nav'; import {DashboardClient} from '../../components/DashboardClient'; export default function Dashboard(){const r=useRouter();useEffect(()=>{if(!token())r.replace('/login')},[r]);return <><Nav/><DashboardClient/></>}
